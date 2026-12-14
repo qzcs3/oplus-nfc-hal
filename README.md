@@ -4,6 +4,16 @@ Pure-Rust implementations of the OPlus NFC and NFC Extensions AIDL HALs:
 - `vendor.oplus.hardware.nfc.IOplusNfc` (Version 2, Hash `0cb837fe7b895e8d294b19622baae77f0e377bda`)
 - `vendor.oplus.hardware.nfcExtns.INfcExtns` (Version 1, Hash `7315cc2a1bd9a2d5ad60fc9763adc46e0734a15d`)
 
+> **A52s / ColorOS 17 port (HAL-M13, 2026-12-14):** the shipped implementation
+> is the clean-room C++ tree in `standalone/` (NDK 27 + SDK AIDL 34), serving
+> the donor's actual **V3** `IOplusNfc` (`fa68fb84…`, wire-identical to V2) and
+> V1 `INfcExtns` under the canonical `@VintfStability` AIDL in `aidl/`. The Rust
+> crate below is kept **reference-only** (it assumes V2). On the A52s (Samsung
+> S3NRN4V) the ported donor detection chain returns chip `16` ("unknown") and
+> the extns ops return the donor failure parcel (no `libpnscr2_aidl.so`); see
+> `standalone/` (`build.sh`/`verify.sh`) and the root project's
+> `patches/Decompilation/oplus-nfc/oplus-nfc_V1/RE_SUMMARY.md`.
+
 ## What it does
 
 ### IOplusNfc (`vendor.oplus.hardware.nfc_aidl-service`)

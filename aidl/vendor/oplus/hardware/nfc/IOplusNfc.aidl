@@ -1,29 +1,27 @@
-// OPlus NFC AIDL interface — recovered from the shipped artifacts.
+// OPlus NFC HAL, donor version 3.
 //
-// Wire evidence (all three sources agree):
-//   * the shipped sidecar's own client code
-//     (lib64/vendor.oplus.hardware.nfc_aidl-V2-ndk_platform.so,
-//      BpOplusNfc::getChipVersion / ::initialize) sends transaction 1 / 2 and
-//     reads the reply with AParcel_readByte / AParcel_readInt32 — i.e. the
-//     reply parcel is [status header][1 byte] and [status header][1 int32];
-//   * the consumer's AIDL stub (NfcNci.apk, classes2.dex,
-//     vendor/oplus/hardware/nfc/IOplusNfc$Stub$Proxy) uses transaction 1 / 2
-//     and Parcel.readByte() / Parcel.readInt();
-//   * the consumer's HIDL V1_0 stub uses the same byte result.
+// Identity: descriptor `vendor.oplus.hardware.nfc.IOplusNfc`, version 3,
+// hash `fa68fb84c45376427b58e6a6e8bfd98c5b6dee5a` (from the donor
+// `odm/lib64/vendor.oplus.hardware.nfc_aidl-V3-ndk.so` and its VINTF
+// manifest).  Version 3 is wire-identical to version 2: both client stubs
+// send transaction 1 (getChipVersion) / 2 (initialize) with no arguments and
+// read a byte / int32 reply.  The ColorOS 17 client was generated from an
+// even older snapshot and only calls transaction 1.
 //
-// So the interface is two argument-less methods whose results are a byte and
-// an int. The consumer's Java stub is generated from version 1
-// (HASH 0a443c07…, VERSION 1) while the shipped HAL is version 2
-// (hash 0cb837fe…, VINTF <version>2</version>); no client enforces those
-// constants, and the transaction codes and parcel layout are identical in
-// both, which is why the version-1 client talks to the version-2 service
-// without trouble.
+// The V2->V3 bump renamed the plain byte/int results to the enums declared
+// in this directory (the donor V3 library exports
+// `BpOplusNfc::getChipVersion(OplusNfcChipVersion*)` and
+// `BpOplusNfc::initialize(OplusNfcStatus*)`); the parcel payload is unchanged.
 package vendor.oplus.hardware.nfc;
 
-interface IOplusNfc {
-    /** Chip version as reported by the NFC driver. */
-    byte getChipVersion();
+import vendor.oplus.hardware.nfc.OplusNfcChipVersion;
+import vendor.oplus.hardware.nfc.OplusNfcStatus;
 
-    /** Bring the NFC core up. Returns 0 on success. */
-    int initialize();
+@VintfStability
+interface IOplusNfc {
+    /** Chip identity as detected from procfs/ODM/driver evidence. */
+    OplusNfcChipVersion getChipVersion();
+
+    /** Stage controller config references; the donor returns 0 unconditionally. */
+    OplusNfcStatus initialize();
 }

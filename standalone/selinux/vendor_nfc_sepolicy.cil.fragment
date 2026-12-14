@@ -1,0 +1,130 @@
+; Reference SELinux CIL fragment for Samsung Galaxy A52s 5G (plat_sepolicy_vers=30.0)
+; HAL-M13: OPlus NFC AIDL HALs
+;
+;   vendor.oplus.hardware.nfc.IOplusNfc/default        (V3, fa68fb84...)
+;   vendor.oplus.hardware.nfcExtns.INfcExtns/default   (V1, 7315cc2a...)
+;
+; Stage into target/vendor/etc/selinux/{vendor_sepolicy.cil,\
+; vendor_service_contexts,vendor_file_contexts} together with the binaries and
+; their rc/manifest files. Compile-check on device (securely, no mapping file):
+;
+;   secilc -m -M true -G -N -c 31 plat_sepolicy.cil system_ext_sepolicy.cil \
+;          product_sepolicy.cil plat_pub_versioned.cil vendor_sepolicy.cil \
+;          -f /dev/null
+;
+; The A52s NFC controller is Samsung S3NRN4V (sec_s3nrn4v_firmware.bin) and
+; runs Samsung's own sec-android.hardware.nfc@1.2-service in hal_nfc_default;
+; these OPlus services only answer the ColorOS framework (getChipVersion ->
+; 16 = donor "no recognised OPlus NFC driver"), they never touch /dev/sec-nfc.
+;
+; --- vendor_service_contexts ---
+; vendor.oplus.hardware.nfc.IOplusNfc/default u:object_r:oplus_hal_nfc_service:s0
+; vendor.oplus.hardware.nfcExtns.INfcExtns/default u:object_r:oplus_hal_nfcextns_service:s0
+;
+; --- vendor_file_contexts ---
+; /(vendor|system/vendor|odm)/bin/hw/vendor\.oplus\.hardware\.nfc_aidl-service u:object_r:oplus_hal_nfc_exec:s0
+; /(vendor|system/vendor|odm)/bin/hw/vendor\.oplus\.hardware\.nfcExtns-service u:object_r:oplus_hal_nfcextns_exec:s0
+
+; === HAL-M13: OPlus NFC AIDL HAL (V3) ===
+(type oplus_hal_nfc)
+(roletype object_r oplus_hal_nfc)
+(type oplus_hal_nfc_exec)
+(roletype object_r oplus_hal_nfc_exec)
+(type oplus_hal_nfc_service)
+(roletype object_r oplus_hal_nfc_service)
+
+(typeattribute hal_oplus_nfc)
+(typeattribute hal_oplus_nfc_client)
+(typeattribute hal_oplus_nfc_server)
+
+(typeattributeset domain (oplus_hal_nfc))
+(typeattributeset halserverdomain (oplus_hal_nfc))
+(typeattributeset mlstrustedsubject (oplus_hal_nfc))
+(typeattributeset hal_oplus_nfc (oplus_hal_nfc))
+(typeattributeset hal_oplus_nfc_server (oplus_hal_nfc))
+(typeattributeset hal_oplus_nfc_client (nfc_30_0 system_server_30_0 dumpstate_30_0 hal_nfc_default))
+(typeattributeset file_type (oplus_hal_nfc_exec))
+(typeattributeset exec_type (oplus_hal_nfc_exec))
+(typeattributeset vendor_file_type (oplus_hal_nfc_exec))
+(typeattributeset hal_service_type (oplus_hal_nfc_service))
+(typeattributeset vendor_service (oplus_hal_nfc_service))
+(typeattributeset service_manager_type (oplus_hal_nfc_service))
+
+; init domain transition (rc: service oplusnfc_aidl_hal_service, user nfc)
+(allow init_30_0 oplus_hal_nfc_exec (file (read getattr map execute open)))
+(allow init_30_0 oplus_hal_nfc (process (transition siginh rlimitinh)))
+(dontaudit init_30_0 oplus_hal_nfc (process (noatsecure)))
+(allow oplus_hal_nfc oplus_hal_nfc_exec (file (read getattr map execute open entrypoint)))
+(typetransition init_30_0 oplus_hal_nfc_exec process oplus_hal_nfc)
+
+; ServiceManager & Binder IPC
+(allow hal_oplus_nfc_server oplus_hal_nfc_service (service_manager (add find)))
+(allow hal_oplus_nfc_client oplus_hal_nfc_service (service_manager (find)))
+(dontaudit untrusted_app_30_0 oplus_hal_nfc_service (service_manager (find)))
+; adb shell integrity probes (sha256sum/getfattr on the daemon binary)
+(dontaudit shell oplus_hal_nfc_exec (file (read)))
+(allow hal_oplus_nfc_client hal_oplus_nfc_server (binder (call transfer)))
+(allow hal_oplus_nfc_server hal_oplus_nfc_client (binder (transfer)))
+(allow hal_oplus_nfc_client hal_oplus_nfc_server (fd (use)))
+(allow hal_oplus_nfc_server servicemanager_30_0 (binder (call transfer)))
+(allow servicemanager_30_0 hal_oplus_nfc_server (binder (call transfer)))
+(allow servicemanager_30_0 hal_oplus_nfc_server (dir (search)))
+(allow servicemanager_30_0 hal_oplus_nfc_server (file (read open)))
+(allow servicemanager_30_0 hal_oplus_nfc_server (process (getattr)))
+
+; Detection inputs (v57). /proc and /odm dirs already carry the broad
+; domain-level search rules; only the file reads need a grant. All of these
+; nodes are absent on the A52s, so the live path is stat()/ENOENT and the
+; detector reports 16. The grants exist so a future staging of
+; /odm/etc/nfc/nfc_chipset_ref (and the OPlus procfs nodes) cannot produce an
+; AVC, and remain read-only.
+(allow oplus_hal_nfc vendor_configs_file (file (read open getattr map)))
+(allow oplus_hal_nfc proc (file (read open getattr)))
+(allow oplus_hal_nfc device (chr_file (read open write ioctl getattr)))
+(allow oplus_hal_nfc proc (lnk_file (read getattr)))
+
+; === HAL-M13: OPlus NFC extension HAL (V1) ===
+(type oplus_hal_nfcextns)
+(roletype object_r oplus_hal_nfcextns)
+(type oplus_hal_nfcextns_exec)
+(roletype object_r oplus_hal_nfcextns_exec)
+(type oplus_hal_nfcextns_service)
+(roletype object_r oplus_hal_nfcextns_service)
+
+(typeattribute hal_oplus_nfcextns)
+(typeattribute hal_oplus_nfcextns_client)
+(typeattribute hal_oplus_nfcextns_server)
+
+(typeattributeset domain (oplus_hal_nfcextns))
+(typeattributeset halserverdomain (oplus_hal_nfcextns))
+(typeattributeset mlstrustedsubject (oplus_hal_nfcextns))
+(typeattributeset hal_oplus_nfcextns (oplus_hal_nfcextns))
+(typeattributeset hal_oplus_nfcextns_server (oplus_hal_nfcextns))
+(typeattributeset hal_oplus_nfcextns_client (nfc_30_0 system_server_30_0 dumpstate_30_0))
+(typeattributeset file_type (oplus_hal_nfcextns_exec))
+(typeattributeset exec_type (oplus_hal_nfcextns_exec))
+(typeattributeset vendor_file_type (oplus_hal_nfcextns_exec))
+(typeattributeset hal_service_type (oplus_hal_nfcextns_service))
+(typeattributeset vendor_service (oplus_hal_nfcextns_service))
+(typeattributeset service_manager_type (oplus_hal_nfcextns_service))
+
+; init domain transition (rc: service nfcExtnsService, user system)
+(allow init_30_0 oplus_hal_nfcextns_exec (file (read getattr map execute open)))
+(allow init_30_0 oplus_hal_nfcextns (process (transition siginh rlimitinh)))
+(dontaudit init_30_0 oplus_hal_nfcextns (process (noatsecure)))
+(allow oplus_hal_nfcextns oplus_hal_nfcextns_exec (file (read getattr map execute open entrypoint)))
+(typetransition init_30_0 oplus_hal_nfcextns_exec process oplus_hal_nfcextns)
+
+; ServiceManager & Binder IPC
+(allow hal_oplus_nfcextns_server oplus_hal_nfcextns_service (service_manager (add find)))
+(allow hal_oplus_nfcextns_client oplus_hal_nfcextns_service (service_manager (find)))
+(dontaudit untrusted_app_30_0 oplus_hal_nfcextns_service (service_manager (find)))
+(dontaudit shell oplus_hal_nfcextns_exec (file (read)))
+(allow hal_oplus_nfcextns_client hal_oplus_nfcextns_server (binder (call transfer)))
+(allow hal_oplus_nfcextns_server hal_oplus_nfcextns_client (binder (transfer)))
+(allow hal_oplus_nfcextns_client hal_oplus_nfcextns_server (fd (use)))
+(allow hal_oplus_nfcextns_server servicemanager_30_0 (binder (call transfer)))
+(allow servicemanager_30_0 hal_oplus_nfcextns_server (binder (call transfer)))
+(allow servicemanager_30_0 hal_oplus_nfcextns_server (dir (search)))
+(allow servicemanager_30_0 hal_oplus_nfcextns_server (file (read open)))
+(allow servicemanager_30_0 hal_oplus_nfcextns_server (process (getattr)))
