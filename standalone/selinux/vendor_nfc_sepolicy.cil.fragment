@@ -128,3 +128,19 @@
 (allow servicemanager_30_0 hal_oplus_nfcextns_server (dir (search)))
 (allow servicemanager_30_0 hal_oplus_nfcextns_server (file (read open)))
 (allow servicemanager_30_0 hal_oplus_nfcextns_server (process (getattr)))
+
+; === HAL-M13b (v59): silence benign NFC probe AVCs ===
+; com.android.nfc creates its debug/feature subdirs under its own vendor
+; data dir (feature/str/parser/dispatch/debug/lxdebug) on NFC start.
+(allow nfc_30_0 nfc_vendor_data_file (dir (create)))
+; Donor-exact contexts label for the stock NXP AIDL service. The ColorOS
+; framework probes vendor.nxp.nxpnfc_aidl.INxpNfc/default on every NFC
+; enable; on the A52s (Samsung S3NRN4V) it does not exist, so find returns
+; null — with the label + allow it does so without an AVC. No stub service
+; is registered: probing code already handles the absent-service path.
+(type vendor_hal_nxpnfc_service)
+(roletype object_r vendor_hal_nxpnfc_service)
+(typeattributeset hal_service_type (vendor_hal_nxpnfc_service))
+(typeattributeset vendor_service (vendor_hal_nxpnfc_service))
+(typeattributeset service_manager_type (vendor_hal_nxpnfc_service))
+(allow nfc_30_0 vendor_hal_nxpnfc_service (service_manager (find)))
