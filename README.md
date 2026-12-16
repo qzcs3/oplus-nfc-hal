@@ -48,7 +48,7 @@ Both services are written in pure Rust with direct FFI to `libbinder_ndk.so`, `l
 
 ## Prebuilt
 
-[Get Prebuilt](https://github.com/Xia-s-Projekt/oplus-nfc-hal/releases/latest) — AArch64 ODM archive containing the services under `odm/bin/hw/`, init rc files under `odm/etc/init/`, and VINTF manifests under `odm/etc/vintf/manifest/`.
+No prebuilt archives are published for this A52s fork — build from source (see below) and stage into the A52s ColorOS 17.0.1 vendor image.
 
 ## Central debug logging
 
@@ -98,3 +98,15 @@ scripts/test_device.sh
 ```
 
 Runs test transactions against both services on a connected ADB device and verifies wire responses.
+
+---
+
+## Target device & community
+
+Ported for **ColorOS 17.0.1 (Android 17) on the Samsung Galaxy A52s 5G
+(`a52sxq`, SM7325)** — clean-room implementation bound to the real A52s
+sysfs/hardware nodes; no donor-only nodes and no fabricated values.
+
+**Telegram**
+- Main channel: [@CoreXports](https://t.me/CoreXports)
+- Discussion group: [@CoreXHubb](https://t.me/CoreXHubb)
